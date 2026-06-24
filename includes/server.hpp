@@ -11,8 +11,10 @@
 # include <vector>
 # include <fcntl.h>
 # include <cstring> 
+# include <csignal> 
+# include <arpa/inet.h> 
 
-
+extern bool g_running;
 
 class Server
 {
@@ -27,6 +29,7 @@ class Server
         void cleanup();
         void runServer();
         void socketSetup();
+		void acceptClient();
 
 
 };

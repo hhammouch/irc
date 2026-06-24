@@ -1,5 +1,14 @@
 #include "includes/server.hpp"
 
+bool g_running = true;
+
+static void signalHandler(int sig)
+{
+	(void)sig;
+	g_running = false;
+	std::cout << "\nShutting down..." << std::endl;
+}
+
 int main(int argc, char **argv)
 {
 	if (argc != 3)
@@ -20,6 +29,9 @@ int main(int argc, char **argv)
 		std::cerr << "Error: password cannot be empty" << std::endl;
 		return (1);
 	}
+	signal(SIGINT, signalHandler);
+	signal(SIGINT, signalHandler);
+	signal(SIGPIPE, SIG_IGN);
 	try
 	{
 		Server server(port, password);
