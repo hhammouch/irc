@@ -4,7 +4,7 @@ Server::Server(int port, const std::string &password) : _port(port), _password(p
 
 
 void Server::cleanup(){
-    std::cout << "Server cleanup done.\n";
+    std::cout << "server cleanup.\n";
     // out code (close fd etc)
 }
 
