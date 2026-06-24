@@ -1,4 +1,4 @@
-#include "headers/server/server.hpp"
+#include "includes/server.hpp"
 
 int main(int argc, char **argv)
 {
@@ -7,19 +7,23 @@ int main(int argc, char **argv)
 		std::cerr << "Usage: ./ircserv <port> <password>" << std::endl;
 		return (1);
 	}
-	
+
 	int port = std::atoi(argv[1]);
 	if (port <= 1024 || port > 65535)
     {
-        std::cerr << "Invalid port" << std::endl;
+        std::cerr << "Error: port must be between 1024 and 65535" << std::endl;
         return (1);
     }
 
 	std::string password = argv[2];
+	if (password.empty()) {
+		std::cerr << "Error: password cannot be empty" << std::endl;
+		return (1);
+	}
 	try
 	{
 		Server server(port, password);
-		server.start();
+		server.runServer();
 	}
 	catch(const std::exception& e)
 	{
