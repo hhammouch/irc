@@ -71,7 +71,7 @@ void Server::runServer()
 			if(_pollfds[i].revents & POLLIN)
 			{
 				if (_pollfds[i].fd == _serverFd)
-					return ; //accept
+					acceptClient();
 				else
 					return ; // receive
 			}
@@ -97,14 +97,16 @@ void Server::acceptClient()
 	char	ipStr[INET_ADDRSTRLEN];
 	inet_ntop(AF_INET, &clientAddr.sin_addr, ipStr, INET_ADDRSTRLEN);
 
-	// client obj
+	Client newClient(clientFd);
+	newClient.setHostname(std::string(ipStr));
+	_clients.insert(std::make_pair(clientFd, newClient));
 
-	// struct pollfd	pfd;
-	// pfd.fd = clientFd;
-	// pfd.events = POLLIN;
-	// pfd.revents = 0;
-	// _pollfds.push_back(pfd);
+	struct pollfd	pfd;
+	pfd.fd = clientFd;
+	pfd.events = POLLIN; // watch for incoming data
+	pfd.revents = 0;
+	_pollfds.push_back(pfd);
 
-	// std::cout << "New client connected: fd=" << clientFd << " ip=" << ipStr << std::endl;
+	std::cout << "New client connected: fd=" << clientFd << " ip=" << ipStr << std::endl;
 	
 }
