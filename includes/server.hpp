@@ -3,6 +3,7 @@
 
 # include <iostream>
 # include "client.hpp"
+# include "channel.hpp"
 # include <cstdlib>
 # include <string>
 # include <sys/socket.h>
@@ -26,6 +27,7 @@ class Server
         int								_serverFd;
         std::vector<struct pollfd>		_pollfds;
 		std::map<int, Client>			_clients;
+        std::map<std::string, Channel*> _channels; // Added to track active channels by name
     public:
         Server(int port, const std::string &password);
         ~Server();
@@ -33,6 +35,8 @@ class Server
         void runServer();
         void socketSetup();
 		void acceptClient();
+        void removeClient(int fd); // Removes a client from server and channels
+        void sendToClient(int fd, const std::string &message); // Helper to send IRC messages
 
     void _cmdPass(Client& client, const std::string& params);
 	void _cmdNick(Client& client, const std::string& params);

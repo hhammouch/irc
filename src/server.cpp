@@ -5,7 +5,16 @@ Server::Server(int port, const std::string &password) : _port(port), _password(p
 
 void Server::cleanup(){
 	std::cout << "server cleanup.\n";
-	// out code (close fd etc)
+	for (std::map<std::string, Channel*>::iterator it = _channels.begin(); it != _channels.end(); ++it) {
+		delete it->second;
+	}
+	_channels.clear();
+	for (std::vector<struct pollfd>::iterator it = _pollfds.begin(); it != _pollfds.end(); ++it) {
+		if (it->fd >= 0)
+			close(it->fd);
+	}
+	_pollfds.clear();
+	_clients.clear();
 }
 
 Server::~Server() {
@@ -64,7 +73,7 @@ void Server::runServer()
 			{
 				if (_pollfds[i].fd == _serverFd)
 					throw std::runtime_error("Server socket error");
-				// !!!!!!!!!!!!!! remove client !!!!!!!!!!!!!!
+				removeClient(_pollfds[i].fd);
 				i--;
 				continue;
 			}
@@ -73,10 +82,24 @@ void Server::runServer()
 				if (_pollfds[i].fd == _serverFd)
 					acceptClient();
 				else
-					return ; // receive
-			}
-		}
-	}
+				{
+					char buffer[1024];
+					int bytes = recv(_pollfds[i].fd, buffer, sizeof(buffer) - 1, 0);
+					if (bytes <= 0)
+					{
+						removeClient(_pollfds[i].fd);
+						i--;
+					}
+					else
+					{
+						buffer[bytes] = '\0';
+						_clients[_pollfds[i].fd].appendBuffer(buffer);
+						// TODO: call command parser here when ready
+					}
+				} // closes else
+			} // closes if (POLLIN)
+		} // closes for loop
+	} // closes while loop
 	std::cout << "Server stopped." << std::endl;
 }
 
@@ -109,4 +132,63 @@ void Server::acceptClient()
 
 	std::cout << "New client connected: fd=" << clientFd << " ip=" << ipStr << std::endl;
 	
+}
+
+// -----------------------------------------------------------------------------
+// Client Management
+// -----------------------------------------------------------------------------
+
+void Server::removeClient(int fd)
+{
+    // 1. Remove the client from all channels they are in
+    if (_clients.find(fd) != _clients.end())
+    {
+        Client& client = _clients[fd];
+        const std::vector<std::string>& joinedChannels = client.getChannels();
+        for (size_t i = 0; i < joinedChannels.size(); ++i)
+        {
+            if (_channels.find(joinedChannels[i]) != _channels.end())
+            {
+                Channel* channel = _channels[joinedChannels[i]];
+                channel->removeMember(fd);
+                // If channel is empty, delete it
+                if (channel->getMemberCount() == 0)
+                {
+                    delete channel;
+                    _channels.erase(joinedChannels[i]);
+                }
+            }
+        }
+    }
+
+    // 2. Close the socket
+    close(fd);
+
+    // 3. Remove from _pollfds
+    for (std::vector<struct pollfd>::iterator it = _pollfds.begin(); it != _pollfds.end(); ++it)
+    {
+        if (it->fd == fd)
+        {
+            _pollfds.erase(it);
+            break;
+        }
+    }
+
+    // 4. Remove from _clients map
+    _clients.erase(fd);
+    std::cout << "Client removed: fd=" << fd << std::endl;
+}
+
+void Server::sendToClient(int fd, const std::string &message)
+{
+    // Ensure the message ends with \r\n as required by IRC
+    std::string msg = message;
+    if (msg.empty() || msg[msg.length() - 1] != '\n')
+        msg += "\r\n";
+    
+    // send() with MSG_NOSIGNAL prevents SIGPIPE if the client disconnected
+    if (send(fd, msg.c_str(), msg.length(), MSG_NOSIGNAL) < 0)
+    {
+        std::cerr << "Failed to send message to fd " << fd << std::endl;
+    }
 }
