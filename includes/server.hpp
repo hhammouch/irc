@@ -15,6 +15,7 @@
 # include <csignal> 
 # include <arpa/inet.h>
 # include <map>
+#include "../includes/channel.hpp"
 
 extern bool g_running;
 
@@ -26,6 +27,7 @@ class Server
         int								_serverFd;
         std::vector<struct pollfd>		_pollfds;
 		std::map<int, Client>			_clients;
+		std::map<std::string, Channel> _channels;
     public:
         Server(int port, const std::string &password);
         ~Server();
@@ -33,19 +35,26 @@ class Server
         void runServer();
         void socketSetup();
 		void acceptClient();
+		void receiveData(int fd);
+		void removeClient(int fd);
+		void processLine(Client &client, const std::string &line);
 
-    void _cmdPass(Client& client, const std::string& params);
-	void _cmdNick(Client& client, const std::string& params);
-	void _cmdUser(Client& client, const std::string& params);
-	void _cmdJoin(Client& client, const std::string& params);
-	void _cmdPart(Client& client, const std::string& params);
-	void _cmdPrivmsg(Client& client, const std::string& params);
-	void _cmdNotice(Client& client, const std::string& params);
-	void _cmdQuit(Client& client, const std::string& params);
-	void _cmdKick(Client& client, const std::string& params);
-	void _cmdInvite(Client& client, const std::string& params);
-	void _cmdTopic(Client& client, const std::string& params);
-	void _cmdMode(Client& client, const std::string& params);
+		void sendReply(int fd, const std::string &msg);
+		void sendToChannel(Channel &chan, const std::string &msg, int excludeFd);
+
+	
+    void cmdPass(Client& client, const std::string& params);
+	void cmdNick(Client& client, const std::string& params);
+	void cmdUser(Client& client, const std::string& params);
+	void cmdJoin(Client& client, const std::string& params);
+	void cmdPart(Client& client, const std::string& params);
+	void cmdPrivmsg(Client& client, const std::string& params);
+	void cmdNotice(Client& client, const std::string& params);
+	void cmdQuit(Client& client, const std::string& params);
+	void cmdKick(Client& client, const std::string& params);
+	void cmdInvite(Client& client, const std::string& params);
+	void cmdTopic(Client& client, const std::string& params);
+	void cmdMode(Client& client, const std::string& params);
 
 
 };

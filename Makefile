@@ -2,7 +2,7 @@ NAME = ircserv
 CC = c++
 #FLAGS = -Wall -Wextra -Werror -std=c++98 -Iheaders
 
-SRC = main.cpp src/server.cpp src/client.cpp
+SRC = main.cpp src/server.cpp src/client.cpp src/channel.cpp src/commands.cpp
 OBJ = $(SRC:.cpp=.o)
 
 all: $(NAME)

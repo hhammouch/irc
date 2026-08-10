@@ -1,29 +1,38 @@
 #include "../includes/server.hpp"
 
 
-static bool isValidNick(const std::string& nick)
-{
-    //check if a nickname valid 
-    // Length: 1 to 9 characters
-    // Must start with a letter (a-z, A-Z)
-    // Rest can be: letters, digits, - _ [ ] { } \ | `
+
+void Server::cmdPass(Client& client, const std::string& params) {
+	// Already registered? Can't send PASS again
+	if (client.isRegistered()) {
+		sendReply(client.getFd(),
+			":ircserv 462 " + client.getNickname()
+			+ " :You may not reregister\r\n");
+		return;
+	}
+
+	// No password provided?
+	if (params.empty()) {
+		sendReply(client.getFd(),
+			":ircserv 461 * PASS :Not enough parameters\r\n");
+		return;
+	}
+
+	// Check if password matches
+	if (params == _password) {
+		client.setPassCorrect(true);
+	} else {
+		sendReply(client.getFd(),
+			":ircserv 464 * :Password incorrect\r\n");
+	}
 }
 
-static void sendWelcome(Server& srv, Client& client)
-{
-// end the welcome messages (001-004)
-// Called when a client completes registration
-// (has sent correct PASS + NICK + USER)
-// These are the standard IRC welcome replies
-// that every IRC client expects to receive.
-}
 
-static void tryRegister(Server& srv, Client& client)
-{
-// Try to complete registration
-// Registration requires ALL THREE:
-// 1. Correct PASS sent (_passOk = true)
-// 2. NICK set (not empty)
-// 3. USER set (not empty)
-// If all three are done → send welcome + mark as registered
+void Server::cmdJoin(Client& client, const std::string& params) {
+	if (params.empty()) {
+		sendReply(client.getFd(),
+			":ircserv 461 " + client.getNickname()
+			+ " JOIN :Not enough parameters\r\n");
+		return;
+	}
 }
