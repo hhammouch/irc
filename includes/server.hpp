@@ -42,19 +42,22 @@ class Server
 		void sendReply(int fd, const std::string &msg);
 		void sendToChannel(Channel &chan, const std::string &msg, int excludeFd);
 
+		// look up a connected client by nickname, NULL if nobody has that nick
+		Client *findClientByNick(const std::string &nick);
+
 	
-    void cmdPass(Client& client, const std::string& params);
-	void cmdNick(Client& client, const std::string& params);
-	void cmdUser(Client& client, const std::string& params);
-	void cmdJoin(Client& client, const std::string& params);
-	void cmdPart(Client& client, const std::string& params);
-	void cmdPrivmsg(Client& client, const std::string& params);
-	void cmdNotice(Client& client, const std::string& params);
-	void cmdQuit(Client& client, const std::string& params);
-	void cmdKick(Client& client, const std::string& params);
-	void cmdInvite(Client& client, const std::string& params);
-	void cmdTopic(Client& client, const std::string& params);
-	void cmdMode(Client& client, const std::string& params);
+		void cmdPass(Client& client, const std::string& params);
+		void cmdNick(Client& client, const std::string& params);
+		void cmdUser(Client& client, const std::string& params);
+		void cmdJoin(Client& client, const std::string& params);
+		void cmdPart(Client& client, const std::string& params);
+		void cmdPrivmsg(Client& client, const std::string& params);
+		void cmdNotice(Client& client, const std::string& params);
+		void cmdQuit(Client& client, const std::string& params);
+		void cmdKick(Client& client, const std::string& params);
+		void cmdInvite(Client& client, const std::string& params);
+		void cmdTopic(Client& client, const std::string& params);
+		void cmdMode(Client& client, const std::string& params);
 
 
 };

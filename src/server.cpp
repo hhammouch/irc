@@ -235,7 +235,7 @@ void Server::processLine(Client &client, const std::string &line) {
 
 	// --- STEP 3: DIRECT MESSAGING ---
 	if (command == "PRIVMSG") {
-		//cmdPrivmsg(client, params);
+		cmdPrivmsg(client, params);
 		return;
 	}
 	if (command == "NOTICE") {
@@ -249,27 +249,27 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 	if (command == "PART") {
-		//cmdPart(client, params);
+		cmdPart(client, params);
 		return;
 	}
 
 	// --- STEP 5 & 6: CHANNEL MODERATION ---
 	if (command == "TOPIC") {
-		//cmdTopic(client, params);
+		cmdTopic(client, params);
 		return;
 	}
 	if (command == "KICK") {
-		//cmdKick(client, params);
+		cmdKick(client, params);
 		return;
 	}
 	if (command == "INVITE") {
-		//cmdInvite(client, params);
+		cmdInvite(client, params);
 		return;
 	}
 
 	// --- STEP 7: THE FINAL BOSS ---
 	if (command == "MODE") {
-		//cmdMode(client, params);
+		cmdMode(client, params);
 		return;
 	}
 	sendReply(client.getFd(), ":ircserv 421 " + client.getNickname() 

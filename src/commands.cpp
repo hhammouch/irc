@@ -26,13 +26,3 @@ void Server::cmdPass(Client& client, const std::string& params) {
 			":ircserv 464 * :Password incorrect\r\n");
 	}
 }
-
-
-void Server::cmdJoin(Client& client, const std::string& params) {
-	if (params.empty()) {
-		sendReply(client.getFd(),
-			":ircserv 461 " + client.getNickname()
-			+ " JOIN :Not enough parameters\r\n");
-		return;
-	}
-}
