@@ -14,6 +14,7 @@
 # include <cstring> 
 # include <csignal> 
 # include <arpa/inet.h>
+# include <cerrno>
 # include <map>
 #include "../includes/channel.hpp"
 #include "../includes/parser.hpp"

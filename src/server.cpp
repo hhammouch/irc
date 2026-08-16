@@ -5,7 +5,14 @@ Server::Server(int port, const std::string &password) : _port(port), _password(p
 
 void Server::cleanup(){
 	std::cout << "server cleanup.\n";
-	// out code (close fd etc)
+	for (std::map<int, Client>::iterator it = _clients.begin(); it != _clients.end(); ++it)
+		close(it->first);
+	_clients.clear();
+	_pollfds.clear();
+	if (_serverFd >= 0) {
+		close(_serverFd);
+		_serverFd = -1;
+	}
 }
 
 Server::~Server() {
@@ -235,7 +242,7 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 	if (command == "NOTICE") {
-		//cmdNotice(client, params);
+		cmdNotice(client, params);
 		return;
 	}
 

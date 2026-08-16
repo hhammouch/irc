@@ -86,3 +86,29 @@ void Server::cmdTopic(Client &client, const std::vector<std::string> &params)
 	chan.setTopic(topic);
 	chan.broadcast(client.getPrefix() + " TOPIC " + name + " :" + topic + "\r\n", -1);
 }
+
+// NOTICE: like PRIVMSG but silently ignores errors (no error replies sent back)
+void Server::cmdNotice(Client &client, const std::vector<std::string> &params)
+{
+	std::string target = params.size() > 0 ? params[0] : "";
+	if (target.empty())
+		return;
+	std::string text = params.size() > 1 ? params[1] : "";
+	if (text.empty())
+		return;
+
+	std::string msg = client.getPrefix() + " NOTICE " + target + " :" + text + "\r\n";
+
+	if (isValidChannelName(target)) {
+		std::map<std::string, Channel>::iterator it = _channels.find(target);
+		if (it == _channels.end() || !it->second.hasMember(client.getFd()))
+			return; // silently ignore
+		it->second.broadcast(msg, client.getFd());
+	} else {
+		Client *dest = findClientByNick(target);
+		if (!dest)
+			return; // silently ignore
+		sendReply(dest->getFd(), msg);
+	}
+}
+

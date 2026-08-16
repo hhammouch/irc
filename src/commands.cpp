@@ -40,6 +40,11 @@ void Server::cmdNick(Client& client, const std::vector<std::string>& params_vec)
 		sendReply(client.getFd(), ":ircserv 432 * " + nick + " :Erroneus nickname\r\n");
 		return;
 	}
+	// First char must not be a digit (RFC 1459)
+	if (nick[0] >= '0' && nick[0] <= '9') {
+		sendReply(client.getFd(), ":ircserv 432 * " + nick + " :Erroneus nickname\r\n");
+		return;
+	}
 
 	for (std::map<int, Client>::iterator it = _clients.begin(); it != _clients.end(); ++it) {
 		if (it->second.getNickname() == nick && it->second.getFd() != client.getFd()) {
@@ -86,10 +91,18 @@ void Server::cmdUser(Client& client, const std::vector<std::string>& params_vec)
 
 	std::string params = params_vec[0];
 	std::size_t first = params.find(' ');
+	if (first == std::string::npos) {
+		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
+		return;
+	}
 	std::size_t second = params.find(' ', first + 1);
+	if (second == std::string::npos) {
+		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
+		return;
+	}
 	std::size_t third = params.find(' ', second + 1);
 
-	if (first == std::string::npos || second == std::string::npos || third == std::string::npos || third + 1 >= params.size() || params[third + 1] != ':') {
+	if (third == std::string::npos || third + 1 >= params.size() || params[third + 1] != ':') {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
 		return;
 	}

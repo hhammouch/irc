@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 		return (1);
 	}
 	signal(SIGINT, signalHandler);
-	signal(SIGINT, signalHandler);
+	signal(SIGQUIT, signalHandler);
 	signal(SIGPIPE, SIG_IGN);
 	try
 	{
@@ -42,9 +42,5 @@ int main(int argc, char **argv)
 		std::cerr << "error:" << e.what() << '\n';
 		return (1);
 	}
-
-	// std::cout << "starting IRC server..." << std::endl;
-	// std::cout << "port: " << port << " | password: " << password << std::endl;
-
 	return 0;
 }

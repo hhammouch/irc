@@ -41,6 +41,7 @@ void Server::cmdMode(Client &client, const std::vector<std::string> &params)
 	bool        adding      = true;
 	std::string appliedMode = "";
 	std::string appliedArgs = "";
+	bool        anyChange   = false;
 
 	for (size_t i = 0; i < modes.size(); i++)
 	{
@@ -55,10 +56,12 @@ void Server::cmdMode(Client &client, const std::vector<std::string> &params)
 		if (c == 'i') {
 			chan.setInviteOnly(adding);
 			appliedMode += 'i';
+			anyChange = true;
 		}
 		else if (c == 't') {
 			chan.setTopicRestricted(adding);
 			appliedMode += 't';
+			anyChange = true;
 		}
 		else if (c == 'k') {
 			if (adding) {
@@ -71,9 +74,11 @@ void Server::cmdMode(Client &client, const std::vector<std::string> &params)
 				chan.setKey(key);
 				appliedMode += 'k';
 				appliedArgs += " " + key;
+				anyChange = true;
 			} else {
 				chan.setKey("");
 				appliedMode += 'k';
+				anyChange = true;
 			}
 		}
 		else if (c == 'l') {
@@ -88,9 +93,11 @@ void Server::cmdMode(Client &client, const std::vector<std::string> &params)
 				chan.setUserLimit(limit);
 				appliedMode += 'l';
 				appliedArgs += " " + toStr(limit);
+				anyChange = true;
 			} else {
 				chan.setUserLimit(0);
 				appliedMode += 'l';
+				anyChange = true;
 			}
 		}
 		else if (c == 'o') {
@@ -112,6 +119,7 @@ void Server::cmdMode(Client &client, const std::vector<std::string> &params)
 				chan.removeOperator(targ->getFd());
 			appliedMode += 'o';
 			appliedArgs += " " + nick;
+			anyChange = true;
 		}
 		else {
 			sendReply(client.getFd(), ":ircserv 472 " + client.getNickname()
@@ -119,7 +127,7 @@ void Server::cmdMode(Client &client, const std::vector<std::string> &params)
 		}
 	}
 
-	if (appliedMode.size() > 1)
+	if (anyChange)
 		chan.broadcast(client.getPrefix() + " MODE " + name + " "
 			+ appliedMode + appliedArgs + "\r\n", -1);
 }
