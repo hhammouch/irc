@@ -1,17 +1,16 @@
 #include "../includes/server.hpp"
 #include "../includes/utils.hpp"
 
-void Server::cmdPrivmsg(Client &client, const std::string &params)
+void Server::cmdPrivmsg(Client &client, const std::vector<std::string> &params)
 {
-	std::string rest = params;
-	std::string target = nextToken(rest);
+	std::string target = params.size() > 0 ? params[0] : "";
 
 	if (target.empty()) {
 		sendReply(client.getFd(), ":ircserv 411 " + client.getNickname()
 			+ " :No recipient given (PRIVMSG)\r\n");
 		return;
 	}
-	std::string text = getTrailing(rest);
+	std::string text = params.size() > 1 ? params[1] : "";
 	if (text.empty()) {
 		sendReply(client.getFd(), ":ircserv 412 " + client.getNickname()
 			+ " :No text to send\r\n");
@@ -45,10 +44,9 @@ void Server::cmdPrivmsg(Client &client, const std::string &params)
 	}
 }
 
-void Server::cmdTopic(Client &client, const std::string &params)
+void Server::cmdTopic(Client &client, const std::vector<std::string> &params)
 {
-	std::string rest = params;
-	std::string name = nextToken(rest);
+	std::string name = params.size() > 0 ? params[0] : "";
 
 	if (name.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
@@ -68,7 +66,7 @@ void Server::cmdTopic(Client &client, const std::string &params)
 		return;
 	}
 
-	if (rest.find_first_not_of(' ') == std::string::npos) {
+	if (params.size() < 2) {
 		if (chan.getTopic().empty())
 			sendReply(client.getFd(), ":ircserv 331 " + client.getNickname()
 				+ " " + name + " :No topic is set\r\n");
@@ -84,7 +82,7 @@ void Server::cmdTopic(Client &client, const std::string &params)
 		return;
 	}
 
-	std::string topic = getTrailing(rest);
+	std::string topic = params[1];
 	chan.setTopic(topic);
 	chan.broadcast(client.getPrefix() + " TOPIC " + name + " :" + topic + "\r\n", -1);
 }

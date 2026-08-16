@@ -16,6 +16,7 @@
 # include <arpa/inet.h>
 # include <map>
 #include "../includes/channel.hpp"
+#include "../includes/parser.hpp"
 
 extern bool g_running;
 
@@ -28,6 +29,7 @@ class Server
         std::vector<struct pollfd>		_pollfds;
 		std::map<int, Client>			_clients;
 		std::map<std::string, Channel> _channels;
+		Parser							_parser;
     public:
         Server(int port, const std::string &password);
         ~Server();
@@ -36,7 +38,7 @@ class Server
         void socketSetup();
 		void acceptClient();
 		void receiveData(int fd);
-		void removeClient(int fd);
+		void removeClient(int fd, const std::string& reason = "Connection closed");
 		void processLine(Client &client, const std::string &line);
 
 		void sendReply(int fd, const std::string &msg);
@@ -46,18 +48,18 @@ class Server
 		Client *findClientByNick(const std::string &nick);
 
 	
-		void cmdPass(Client& client, const std::string& params);
-		void cmdNick(Client& client, const std::string& params);
-		void cmdUser(Client& client, const std::string& params);
-		void cmdJoin(Client& client, const std::string& params);
-		void cmdPart(Client& client, const std::string& params);
-		void cmdPrivmsg(Client& client, const std::string& params);
-		void cmdNotice(Client& client, const std::string& params);
-		void cmdQuit(Client& client, const std::string& params);
-		void cmdKick(Client& client, const std::string& params);
-		void cmdInvite(Client& client, const std::string& params);
-		void cmdTopic(Client& client, const std::string& params);
-		void cmdMode(Client& client, const std::string& params);
+		void cmdPass(Client& client, const std::vector<std::string>& params);
+		void cmdNick(Client& client, const std::vector<std::string>& params);
+		void cmdUser(Client& client, const std::vector<std::string>& params);
+		void cmdJoin(Client& client, const std::vector<std::string>& params);
+		void cmdPart(Client& client, const std::vector<std::string>& params);
+		void cmdPrivmsg(Client& client, const std::vector<std::string>& params);
+		void cmdNotice(Client& client, const std::vector<std::string>& params);
+		void cmdQuit(Client& client, const std::vector<std::string>& params);
+		void cmdKick(Client& client, const std::vector<std::string>& params);
+		void cmdInvite(Client& client, const std::vector<std::string>& params);
+		void cmdTopic(Client& client, const std::vector<std::string>& params);
+		void cmdMode(Client& client, const std::vector<std::string>& params);
 
 
 };

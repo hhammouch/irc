@@ -3,7 +3,8 @@ CC = c++
 #FLAGS = -Wall -Wextra -Werror -std=c++98 -Iheaders
 
 SRC = main.cpp src/server.cpp src/client.cpp src/channel.cpp src/commands.cpp \
-	  src/utils.cpp src/chan_join.cpp src/chan_msg.cpp src/chan_op.cpp src/chan_mode.cpp
+	  src/utils.cpp src/chan_join.cpp src/chan_msg.cpp src/chan_op.cpp src/chan_mode.cpp \
+	  pars/parser.cpp pars/parsed_cmds.cpp
 OBJ = $(SRC:.cpp=.o)
 
 all: $(NAME)

@@ -1,11 +1,10 @@
 #include "../includes/server.hpp"
 #include "../includes/utils.hpp"
 
-void Server::cmdJoin(Client &client, const std::string &params)
+void Server::cmdJoin(Client &client, const std::vector<std::string> &params)
 {
-	std::string rest = params;
-	std::string name = nextToken(rest);
-	std::string key  = nextToken(rest);
+	std::string name = params.size() > 0 ? params[0] : "";
+	std::string key  = params.size() > 1 ? params[1] : "";
 
 	if (name.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
@@ -68,10 +67,9 @@ void Server::cmdJoin(Client &client, const std::string &params)
 		+ " " + name + " :End of /NAMES list\r\n");
 }
 
-void Server::cmdPart(Client &client, const std::string &params)
+void Server::cmdPart(Client &client, const std::vector<std::string> &params)
 {
-	std::string rest = params;
-	std::string name = nextToken(rest);
+	std::string name = params.size() > 0 ? params[0] : "";
 
 	if (name.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
@@ -92,7 +90,7 @@ void Server::cmdPart(Client &client, const std::string &params)
 		return;
 	}
 
-	std::string reason = getTrailing(rest);
+	std::string reason = params.size() > 1 ? params[1] : "";
 	std::string msg = client.getPrefix() + " PART " + name;
 	if (!reason.empty())
 		msg += " :" + reason;

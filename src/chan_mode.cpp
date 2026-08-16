@@ -1,10 +1,9 @@
 #include "../includes/server.hpp"
 #include "../includes/utils.hpp"
 
-void Server::cmdMode(Client &client, const std::string &params)
+void Server::cmdMode(Client &client, const std::vector<std::string> &params)
 {
-	std::string rest = params;
-	std::string name = nextToken(rest);
+	std::string name = params.size() > 0 ? params[0] : "";
 
 	if (name.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
@@ -19,7 +18,8 @@ void Server::cmdMode(Client &client, const std::string &params)
 	}
 	Channel &chan = it->second;
 
-	std::string modes = nextToken(rest);
+	std::string modes = params.size() > 1 ? params[1] : "";
+	size_t p_idx = 2;
 
 	if (modes.empty()) {
 		sendReply(client.getFd(), ":ircserv 324 " + client.getNickname()
@@ -62,7 +62,7 @@ void Server::cmdMode(Client &client, const std::string &params)
 		}
 		else if (c == 'k') {
 			if (adding) {
-				std::string key = nextToken(rest);
+				std::string key = p_idx < params.size() ? params[p_idx++] : "";
 				if (key.empty()) {
 					sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
 						+ " MODE :Not enough parameters\r\n");
@@ -78,7 +78,7 @@ void Server::cmdMode(Client &client, const std::string &params)
 		}
 		else if (c == 'l') {
 			if (adding) {
-				std::string arg = nextToken(rest);
+				std::string arg = p_idx < params.size() ? params[p_idx++] : "";
 				int limit = std::atoi(arg.c_str());
 				if (arg.empty() || limit <= 0) {
 					sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
@@ -94,7 +94,7 @@ void Server::cmdMode(Client &client, const std::string &params)
 			}
 		}
 		else if (c == 'o') {
-			std::string nick = nextToken(rest);
+			std::string nick = p_idx < params.size() ? params[p_idx++] : "";
 			if (nick.empty()) {
 				sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
 					+ " MODE :Not enough parameters\r\n");

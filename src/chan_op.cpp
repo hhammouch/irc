@@ -1,11 +1,10 @@
 #include "../includes/server.hpp"
 #include "../includes/utils.hpp"
 
-void Server::cmdKick(Client &client, const std::string &params)
+void Server::cmdKick(Client &client, const std::vector<std::string> &params)
 {
-	std::string rest   = params;
-	std::string name   = nextToken(rest);
-	std::string target = nextToken(rest);
+	std::string name   = params.size() > 0 ? params[0] : "";
+	std::string target = params.size() > 1 ? params[1] : "";
 
 	if (name.empty() || target.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
@@ -37,7 +36,7 @@ void Server::cmdKick(Client &client, const std::string &params)
 		return;
 	}
 
-	std::string reason = getTrailing(rest);
+	std::string reason = params.size() > 2 ? params[2] : "";
 	if (reason.empty())
 		reason = client.getNickname();
 
@@ -51,11 +50,10 @@ void Server::cmdKick(Client &client, const std::string &params)
 		_channels.erase(it);
 }
 
-void Server::cmdInvite(Client &client, const std::string &params)
+void Server::cmdInvite(Client &client, const std::vector<std::string> &params)
 {
-	std::string rest   = params;
-	std::string target = nextToken(rest);
-	std::string name   = nextToken(rest);
+	std::string target = params.size() > 0 ? params[0] : "";
+	std::string name   = params.size() > 1 ? params[1] : "";
 
 	if (target.empty() || name.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()

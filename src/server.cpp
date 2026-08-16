@@ -64,7 +64,7 @@ void Server::runServer()
 			{
 				if (_pollfds[i].fd == _serverFd)
 					throw std::runtime_error("Server socket error");
-				// !!!!!!!!!!!!!! remove client !!!!!!!!!!!!!!
+				removeClient(_pollfds[i].fd, "Connection closed");
 				i--;
 				continue;
 			}
@@ -133,18 +133,16 @@ void Server::receiveData(int fd)
 		removeClient(fd);
 		return;
 	}
+	
 	std::string &buffer = client.getBuffer();
-	size_t pos;
-	while ((pos = buffer.find('\n')) != std::string::npos) {
+	std::vector<std::string> messages = _parser.extractMessages(buffer);
 
-		std::string line = buffer.substr(0, pos);
-		buffer = buffer.substr(pos + 1);
-		if (!line.empty() && line[line.size() - 1] == '\r')
-			line.resize(line.size() - 1);
-		if (line.empty())
+	for (size_t i = 0; i < messages.size(); i++)
+	{
+		if (messages[i].empty())
 			continue;
 
-		processLine(client, line);
+		processLine(client, messages[i]);
 
 		//Check if client still exists
 		it = _clients.find(fd);
@@ -153,52 +151,49 @@ void Server::receiveData(int fd)
 	}
 }
 
-void Server::removeClient(int fd){
+void Server::removeClient(int fd, const std::string& reason)
+{
 	std::map<int, Client>::iterator it = _clients.find(fd);
-	if (it == _clients.end())
-		return;
+	if (it != _clients.end())
+	{
+		Client &client = it->second;
 
-	Client &client = it->second;
-	std::cout << "Client disconnected: fd=" << fd;
-	if (!client.getNickname().empty())
-		std::cout << " nick=" << client.getNickname();
-	std::cout << std::endl;
-
-	const std::vector<std::string> &chans = client.getChannels();
-	for (size_t i = 0; i < chans.size(); i++){
-		std::map<std::string, Channel>::iterator ch = _channels.find(chans[i]);
-		if (ch != _channels.end()){
-			std::string quitMsg = client.getPrefix() + " QUIT :Connection closed\r\n";
-			sendToChannel(ch->second, quitMsg, fd);
-			ch->second.removeMember(fd);
-			if (ch->second.isEmpty())
-				_channels.erase(ch);
+		const std::vector<std::string> &chans = client.getChannels();
+		for (size_t i = 0; i < chans.size(); i++)
+		{
+			std::map<std::string, Channel>::iterator ch = _channels.find(chans[i]);
+			if (ch != _channels.end())
+			{
+				std::string quitMsg = client.getPrefix() + " QUIT :" + reason + "\r\n";
+				sendToChannel(ch->second, quitMsg, fd);
+				ch->second.removeMember(fd);
+				if (ch->second.isEmpty())
+					_channels.erase(ch);
+			}
 		}
+
+		_clients.erase(it);
 	}
-	// close socket
-	close(fd);
-	for (size_t i = 0; i < _pollfds.size(); i++){
-		if (_pollfds[i].fd == fd){
-			_pollfds.erase(_pollfds.begin() + i);
+
+	for (std::vector<struct pollfd>::iterator it = _pollfds.begin(); it != _pollfds.end(); ++it)
+	{
+		if (it->fd == fd)
+		{
+			_pollfds.erase(it);
 			break;
 		}
 	}
-	_clients.erase(fd);
+
+	close(fd);
+	std::cout << "Client disconnected: fd= " << fd << std::endl;
 }
 
 void Server::processLine(Client &client, const std::string &line) {
-	std::cout << "[" << client.getNickname() << "] " << line << std::endl;
+	ParsedCmd cmd = _parser.parse(line);
 
-	std::string command, params;
-	size_t spacePos = line.find(' ');
-	if (spacePos != std::string::npos){
-		command = line.substr(0, spacePos);
-		params = line.substr(spacePos + 1);
-	}
-	else
-		command = line;
-	for (size_t i = 0; i < command.size(); i++)
-		command[i] = std::toupper(command[i]);
+	std::string command = cmd.getName();
+	const std::vector<std::string>& params = cmd.getParams();
+
 	// --- STEP 1: REGISTRATION (Must be accessible before registration) ---
 	if (command == "CAP") { // Ignore CAP (sent by modern clients)
 		return;
@@ -208,21 +203,22 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 	if (command == "NICK") {
-		//cmdNick(client, params);
+		cmdNick(client, params);
 		return;
 	}
 	if (command == "USER") {
-		//cmdUser(client, params);
+		cmdUser(client, params);
 		return;
 	}
 
 	// --- STEP 2: KEEP-ALIVE & DISCONNECT (Accessible anytime) ---
 	if (command == "QUIT") {
-		//cmdQuit(client, params);
+		std::string reason = params.empty() ? "Client Quit" : params[0];
+		removeClient(client.getFd(), reason);
 		return;
 	}
 	if (command == "PING") {
-		//sendReply(client.getFd(), ":ircserv PONG ircserv :" + params + "\r\n");
+		sendReply(client.getFd(), ":ircserv PONG ircserv :" + (params.empty() ? "" : params[0]) + "\r\n");
 		return;
 	}
 
