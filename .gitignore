@@ -3,5 +3,4 @@ test*
 *.md
 *.txt
 *.o
-*.py
 mypart

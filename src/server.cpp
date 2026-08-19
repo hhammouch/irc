@@ -100,6 +100,12 @@ void Server::acceptClient()
 		std::cerr << "accept() failed" << std::endl;
 		return ;
 	}
+
+	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) < 0) {
+		std::cerr << "fcntl() failed on client socket" << std::endl;
+		close(clientFd);
+		return;
+	}
 	
 	char	ipStr[INET_ADDRSTRLEN];
 	inet_ntop(AF_INET, &clientAddr.sin_addr, ipStr, INET_ADDRSTRLEN);

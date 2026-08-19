@@ -84,15 +84,7 @@ ParsedCmd Parser::parse(const std::string& input)
 		}
 	}
 
-	if(cmd == "USER" && params.size() == 4)
-	{
-		std::string userParams = params[0] + " "
-								+ params[1] + " "
-								+ params[2] + " :"
-								+ params[3];
-		params.clear();
-		params.push_back(userParams);
-	}
+	// (removed user special case)
 	return ParsedCmd(prefix, cmd, params);
 }
 

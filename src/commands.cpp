@@ -17,7 +17,6 @@ void Server::cmdPass(Client& client, const std::vector<std::string>& params) {
 		client.setPassCorrect(true);
 	} else {
 		sendReply(client.getFd(), ":ircserv 464 * :Password incorrect\r\n");
-		removeClient(client.getFd(), "Password incorrect");
 	}
 }
 
@@ -25,7 +24,6 @@ void Server::cmdNick(Client& client, const std::vector<std::string>& params_vec)
 {
 	if (!client.isPassCorrect()) {
 		sendReply(client.getFd(), ":ircserv 464 * :Password incorrect\r\n");
-		removeClient(client.getFd(), "Password incorrect");
 		return;
 	}
 
@@ -75,7 +73,6 @@ void Server::cmdUser(Client& client, const std::vector<std::string>& params_vec)
 {
 	if (!client.isPassCorrect()) {
 		sendReply(client.getFd(), ":ircserv 464 * :Password incorrect\r\n");
-		removeClient(client.getFd(), "Password incorrect");
 		return;
 	}
 
@@ -84,31 +81,13 @@ void Server::cmdUser(Client& client, const std::vector<std::string>& params_vec)
 		return;
 	}
 
-	if (params_vec.empty()) {
+	if (params_vec.size() < 4) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
 		return;
 	}
 
-	std::string params = params_vec[0];
-	std::size_t first = params.find(' ');
-	if (first == std::string::npos) {
-		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
-		return;
-	}
-	std::size_t second = params.find(' ', first + 1);
-	if (second == std::string::npos) {
-		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
-		return;
-	}
-	std::size_t third = params.find(' ', second + 1);
-
-	if (third == std::string::npos || third + 1 >= params.size() || params[third + 1] != ':') {
-		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
-		return;
-	}
-
-	std::string username = params.substr(0, first);
-	std::string realname = params.substr(third + 2);
+	std::string username = params_vec[0];
+	std::string realname = params_vec[3];
 
 	if (username.empty() || realname.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname() + " USER :Not enough parameters\r\n");
