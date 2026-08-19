@@ -89,7 +89,7 @@ void Channel::broadcast(const std::string& message, int excludeFd) const
         int fd = it->first;
         if (fd == excludeFd)
             continue;
-        send(fd, message.c_str(), message.size(), MSG_NOSIGNAL);
+        it->second->appendOutBuffer(message);
     }
 }
 

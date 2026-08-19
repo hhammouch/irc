@@ -14,6 +14,7 @@ class Client
 		std::string					_realName;
 		std::string					_hostName; // client ip address
 		std::string					_buffer; // incoming data buffer
+		std::string					_outBuffer; // outgoing data buffer
 		bool						_passCorrect; // True if correct PASS was sent
 		bool						_registered; // true after NICK + USER are both set
 		std::vector<std::string>	_channels; // channels li fihom had lclient (ma3reftch nktenha blenglish)
@@ -28,6 +29,7 @@ class Client
 	const std::string	&getRealname() const;
 	const std::string	&getHostname() const;
 	std::string			&getBuffer();
+	std::string			&getOutBuffer();
 	bool				isPassCorrect() const;
 	bool				isRegistered() const;
 	const std::vector<std::string>	&getChannels() const;
@@ -41,6 +43,7 @@ class Client
 	void setRegistered(bool reg);
 
 	void appendBuffer(const std::string& data);
+	void appendOutBuffer(const std::string& data);
 
 	void addChannel(const std::string &name);
 	void removeChannel(const std::string &name);

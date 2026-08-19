@@ -39,6 +39,7 @@ class Server
         void socketSetup();
 		void acceptClient();
 		void receiveData(int fd);
+		void sendData(int fd);
 		void removeClient(int fd, const std::string& reason = "Connection closed");
 		void processLine(Client &client, const std::string &line);
 

@@ -26,7 +26,7 @@ void Server::socketSetup()
 	if(_serverFd < 0)
 		throw std::runtime_error("sokcet() failed");
 	int opt = 1;
-	if (setsockopt(_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+	if (setsockopt(_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) //reusead the port
 		throw std::runtime_error("setsockopt() failed");
 	if (fcntl(_serverFd, F_SETFL, O_NONBLOCK) < 0)
 		throw std::runtime_error("fcntl() failed");
@@ -55,6 +55,15 @@ void Server::runServer()
 	std::cout << "Waiting for connections..." << std::endl;
 	while (g_running)
 	{
+		for (size_t i = 0; i < _pollfds.size(); i++) {
+			if (_pollfds[i].fd == _serverFd) continue;
+			std::map<int, Client>::iterator it = _clients.find(_pollfds[i].fd);
+			if (it != _clients.end() && !it->second.getOutBuffer().empty())
+				_pollfds[i].events = POLLIN | POLLOUT;
+			else
+				_pollfds[i].events = POLLIN;
+		}
+
 		int	ret = poll(&_pollfds[0], _pollfds.size(), -1);
 		if (ret < 0)
 		{
@@ -81,6 +90,10 @@ void Server::runServer()
 					acceptClient();
 				else
 					receiveData(_pollfds[i].fd);
+			}
+			if(_pollfds[i].revents & POLLOUT)
+			{
+				sendData(_pollfds[i].fd);
 			}
 		}
 	}
@@ -207,7 +220,6 @@ void Server::processLine(Client &client, const std::string &line) {
 	std::string command = cmd.getName();
 	const std::vector<std::string>& params = cmd.getParams();
 
-	// --- STEP 1: REGISTRATION (Must be accessible before registration) ---
 	if (command == "CAP") { // Ignore CAP (sent by modern clients)
 		return;
 	}
@@ -224,7 +236,7 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 
-	// --- STEP 2: KEEP-ALIVE & DISCONNECT (Accessible anytime) ---
+
 	if (command == "QUIT") {
 		std::string reason = params.empty() ? "Client Quit" : params[0];
 		removeClient(client.getFd(), reason);
@@ -235,14 +247,12 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 
-	// SECURITY CHECK: ALL COMMANDS BELOW REQUIRE REGISTRATION
-
+	// ALL COMMANDS BELOW REQUIRE REGISTRATION
 	if (!client.isRegistered()) {
 		sendReply(client.getFd(), ":ircserv 451 * :You have not registered\r\n");
 		return;
 	}
 
-	// --- STEP 3: DIRECT MESSAGING ---
 	if (command == "PRIVMSG") {
 		cmdPrivmsg(client, params);
 		return;
@@ -252,7 +262,6 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 
-	// --- STEP 4: CHANNEL BASICS ---
 	if (command == "JOIN") {
 		cmdJoin(client, params);
 		return;
@@ -262,7 +271,6 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 
-	// --- STEP 5 & 6: CHANNEL MODERATION ---
 	if (command == "TOPIC") {
 		cmdTopic(client, params);
 		return;
@@ -276,7 +284,6 @@ void Server::processLine(Client &client, const std::string &line) {
 		return;
 	}
 
-	// --- STEP 7: THE FINAL BOSS ---
 	if (command == "MODE") {
 		cmdMode(client, params);
 		return;
@@ -286,8 +293,24 @@ void Server::processLine(Client &client, const std::string &line) {
 }
 
 void Server::sendReply(int fd, const std::string &msg) {
-	if (send(fd, msg.c_str(), msg.size(), 0) < 0)
+	std::map<int, Client>::iterator it = _clients.find(fd);
+	if (it != _clients.end())
+		it->second.appendOutBuffer(msg);
+}
+
+void Server::sendData(int fd) {
+	std::map<int, Client>::iterator it = _clients.find(fd);
+	if (it == _clients.end()) return;
+
+	std::string &buffer = it->second.getOutBuffer();
+	if (buffer.empty()) return;
+
+	int bytes = send(fd, buffer.c_str(), buffer.size(), 0);
+	if (bytes < 0) {
 		std::cerr << "send() failed to fd=" << fd << std::endl;
+		return;
+	}
+	buffer.erase(0, bytes);
 }
 
 void Server::sendToChannel(Channel &chan, const std::string &msg, int excludeFd) {

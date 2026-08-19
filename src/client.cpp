@@ -72,6 +72,14 @@ void Client::appendBuffer(const std::string& data) {
 	_buffer += data;
 }
 
+std::string &Client::getOutBuffer() {
+	return _outBuffer;
+}
+
+void Client::appendOutBuffer(const std::string& data) {
+	_outBuffer += data;
+}
+
 
 void Client::addChannel(const std::string &name){
 	if (!isInChannel(name)) 

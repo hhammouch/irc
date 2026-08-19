@@ -36,22 +36,28 @@ def main():
                 if not line:
                     continue
                 if "PRIVMSG" in line:
-                    if ":!joke" in line:
-                        reply = "Why do programmers prefer dark mode? Because light attracts bugs!"
-                        s.send(f"PRIVMSG {CHANNEL} :{reply}\r\n".encode("utf-8"))
-                    
-                    elif ":!hello" in line:
-                        # Extract the name of the user who sent the message
-                        # line looks like: :hamza!hamza@host PRIVMSG ...
-                        sender_nick = line.split('!')[0][1:] # gets "hamza"
-                        reply = f"Hello there, {sender_nick}!"
-                        s.send(f"PRIVMSG {CHANNEL} :{reply}\r\n".encode("utf-8"))
+                    parts = line.split()
+                    if len(parts) >= 3:
+                        sender_nick = parts[0].split('!')[0][1:] # gets "hamza"
+                        target = parts[2] # gets "#general" or "bot"
                         
-                    elif ":!time" in line:
-                        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                        reply = f"The current server time is: {now}"
-                        s.send(f"PRIVMSG {CHANNEL} :{reply}\r\n".encode("utf-8"))
+                        reply_to = sender_nick if target == NICK else target
 
+                        if ":!joke" in line:
+                            reply = "Why do programmers prefer dark mode? Because light attracts bugs!"
+                            s.send(f"PRIVMSG {reply_to} :{reply}\r\n".encode("utf-8"))
+                        
+                        elif ":!hello" in line:
+                            reply = f"Hello there, {sender_nick}!"
+                            s.send(f"PRIVMSG {reply_to} :{reply}\r\n".encode("utf-8"))
+                            
+                        elif ":!time" in line:
+                            now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                            reply = f"The current server time is: {now}"
+                            s.send(f"PRIVMSG {reply_to} :{reply}\r\n".encode("utf-8"))
+
+    except KeyboardInterrupt:
+        print("\nBot shutting down gracefully (Ctrl+C pressed).")
     except Exception as e:
         print(f"An error occurred: {e}")
     finally:
