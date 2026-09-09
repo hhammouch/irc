@@ -84,16 +84,27 @@ void Server::runServer()
 				i--;
 				continue;
 			}
+			int fd = _pollfds[i].fd;
+			size_t sizeBefore = _pollfds.size();
 			if(_pollfds[i].revents & POLLIN)
 			{
-				if (_pollfds[i].fd == _serverFd)
+				if (fd == _serverFd)
 					acceptClient();
 				else
-					receiveData(_pollfds[i].fd);
+					receiveData(fd);
+			}
+			// receiveData() may have called removeClient(), which erases from
+			// _pollfds and shifts every later element left by one — index i now
+			// refers to a different (or nonexistent) entry, so resync instead of
+			// reading stale revents/fd below.
+			if (_pollfds.size() < sizeBefore)
+			{
+				i--;
+				continue;
 			}
 			if(_pollfds[i].revents & POLLOUT)
 			{
-				sendData(_pollfds[i].fd);
+				sendData(fd);
 			}
 		}
 	}

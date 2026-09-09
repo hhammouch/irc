@@ -49,7 +49,9 @@ class Server
 		// look up a connected client by nickname, NULL if nobody has that nick
 		Client *findClientByNick(const std::string &nick);
 
-	
+		void joinOne(Client& client, const std::string& name, const std::string& key);
+		void privmsgOne(Client& client, const std::string& target, const std::string& text);
+
 		void cmdPass(Client& client, const std::vector<std::string>& params);
 		void cmdNick(Client& client, const std::vector<std::string>& params);
 		void cmdUser(Client& client, const std::vector<std::string>& params);

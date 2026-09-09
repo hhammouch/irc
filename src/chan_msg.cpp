@@ -3,9 +3,9 @@
 
 void Server::cmdPrivmsg(Client &client, const std::vector<std::string> &params)
 {
-	std::string target = params.size() > 0 ? params[0] : "";
+	std::string targets = params.size() > 0 ? params[0] : "";
 
-	if (target.empty()) {
+	if (targets.empty()) {
 		sendReply(client.getFd(), ":ircserv 411 " + client.getNickname()
 			+ " :No recipient given (PRIVMSG)\r\n");
 		return;
@@ -17,6 +17,13 @@ void Server::cmdPrivmsg(Client &client, const std::vector<std::string> &params)
 		return;
 	}
 
+	std::vector<std::string> targetList = splitComma(targets);
+	for (size_t i = 0; i < targetList.size(); ++i)
+		privmsgOne(client, targetList[i], text);
+}
+
+void Server::privmsgOne(Client &client, const std::string &target, const std::string &text)
+{
 	std::string msg = client.getPrefix() + " PRIVMSG " + target + " :" + text + "\r\n";
 
 	if (isValidChannelName(target)) {
