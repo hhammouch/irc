@@ -3,14 +3,26 @@
 
 void Server::cmdJoin(Client &client, const std::vector<std::string> &params)
 {
-	std::string name = params.size() > 0 ? params[0] : "";
-	std::string key  = params.size() > 1 ? params[1] : "";
+	std::string names = params.size() > 0 ? params[0] : "";
+	std::string keys  = params.size() > 1 ? params[1] : "";
 
-	if (name.empty()) {
+	if (names.empty()) {
 		sendReply(client.getFd(), ":ircserv 461 " + client.getNickname()
 			+ " JOIN :Not enough parameters\r\n");
 		return;
 	}
+
+	std::vector<std::string> nameList = splitComma(names);
+	std::vector<std::string> keyList  = keys.empty() ? std::vector<std::string>() : splitComma(keys);
+
+	for (size_t i = 0; i < nameList.size(); ++i) {
+		std::string key = i < keyList.size() ? keyList[i] : "";
+		joinOne(client, nameList[i], key);
+	}
+}
+
+void Server::joinOne(Client &client, const std::string &name, const std::string &key)
+{
 	if (!isValidChannelName(name)) {
 		sendReply(client.getFd(), ":ircserv 403 " + client.getNickname()
 			+ " " + name + " :No such channel\r\n");
