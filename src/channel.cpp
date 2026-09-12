@@ -47,6 +47,7 @@ void Channel::removeMember(int fd)
 {
     _members.erase(fd);
     _operators.erase(fd);
+    removeInvite(fd);
 }
 
 
@@ -70,15 +71,22 @@ bool Channel::isOperator(int fd) const
     return _operators.count(fd) == 1;
 }
 
-void Channel::addInvite(const std::string& nick)
+void Channel::addInvite(int fd)
 {
-    if (!isInvited(nick))
-        _inviteList.push_back(nick);
+    if (!isInvited(fd))
+        _inviteList.push_back(fd);
 }
 
-bool Channel::isInvited(const std::string& nick) const
+void Channel::removeInvite(int fd)
 {
-    return std::find(_inviteList.begin(), _inviteList.end(), nick) != _inviteList.end();
+    std::vector<int>::iterator it = std::find(_inviteList.begin(), _inviteList.end(), fd);
+    if (it != _inviteList.end())
+        _inviteList.erase(it);
+}
+
+bool Channel::isInvited(int fd) const
+{
+    return std::find(_inviteList.begin(), _inviteList.end(), fd) != _inviteList.end();
 }
 
 void Channel::broadcast(const std::string& message, int excludeFd) const
@@ -93,7 +101,7 @@ void Channel::broadcast(const std::string& message, int excludeFd) const
     }
 }
 
-std::string Channel::getModeString() const
+std::string Channel::getModeString(bool showKey) const
 {
     std::string flags = "+";
     std::string params = "";
@@ -103,7 +111,7 @@ std::string Channel::getModeString() const
     if (!_key.empty())
     {
         flags  += "k";
-        params += " " + _key;
+        params += showKey ? " " + _key : " *";
     }
     if (_userLimit > 0)
     {

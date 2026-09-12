@@ -1,12 +1,11 @@
 #include "includes/server.hpp"
 
-bool g_running = true;
+volatile sig_atomic_t g_running = 1;
 
 static void signalHandler(int sig)
 {
 	(void)sig;
 	g_running = false;
-	std::cout << "\nShutting down..." << std::endl;
 }
 
 int main(int argc, char **argv)
@@ -17,20 +16,21 @@ int main(int argc, char **argv)
 		return (1);
 	}
 
-	int port = std::atoi(argv[1]);
-	if (port <= 1024 || port > 65535)
+	int port = 0;
+	if (!parsePositiveInt(argv[1], 65535, port))
     {
-        std::cerr << "Error: port must be between 1024 and 65535" << std::endl;
+        std::cerr << "Error: port must contain only digits and be between 1 and 65535" << std::endl;
         return (1);
     }
 
 	std::string password = argv[2];
-	if (password.empty()) {
-		std::cerr << "Error: password cannot be empty" << std::endl;
+	if (!isValidKey(password)) {
+		std::cerr << "Error: password must be a valid 1-64 character IRC key" << std::endl;
 		return (1);
 	}
 	signal(SIGINT, signalHandler);
 	signal(SIGQUIT, signalHandler);
+	signal(SIGTERM, signalHandler);
 	signal(SIGPIPE, SIG_IGN);
 	try
 	{

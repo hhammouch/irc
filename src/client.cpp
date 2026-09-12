@@ -1,8 +1,13 @@
 #include "../includes/client.hpp"
+#include "../includes/utils.hpp"
 
-Client::Client() : _fd(-1), _passCorrect(false), _registered(false) {}
+Client::Client() : _fd(-1), _passCorrect(false), _registered(false),
+	_invisible(false), _capNegotiating(false), _closing(false),
+	_readClosed(false), _queueExceeded(false), _closingAt(0) {}
 
-Client::Client(int fd) : _fd(fd), _passCorrect(false), _registered(false) {}
+Client::Client(int fd) : _fd(fd), _passCorrect(false), _registered(false),
+	_invisible(false), _capNegotiating(false), _closing(false),
+	_readClosed(false), _queueExceeded(false), _closingAt(0) {}
 
 Client::~Client() {}
 
@@ -77,25 +82,31 @@ std::string &Client::getOutBuffer() {
 }
 
 void Client::appendOutBuffer(const std::string& data) {
-	_outBuffer += data;
+	if (_closing || _queueExceeded) return;
+	std::string message = wireMessage(data);
+	if (_outBuffer.size() + message.size() > Limits::sendQueue) {
+		_queueExceeded = true;
+		return;
+	}
+	_outBuffer += message;
 }
 
 
 void Client::addChannel(const std::string &name){
 	if (!isInChannel(name)) 
-		_channels.push_back(name);
+		_channels.push_back(ircLower(name));
 }
 
 void Client::removeChannel(const std::string &name)
 {
 	std::vector<std::string>::iterator it;
-	it = std::find(_channels.begin(), _channels.end(), name);
+	it = std::find(_channels.begin(), _channels.end(), ircLower(name));
 	if (it != _channels.end())
 		_channels.erase(it);
 }
 
 bool Client::isInChannel(const std::string &name) const{
-	return std::find(_channels.begin(), _channels.end(), name) != _channels.end();
+	return std::find(_channels.begin(), _channels.end(), ircLower(name)) != _channels.end();
 }
 
 
@@ -124,3 +135,17 @@ std::string Client::getPrefix() const
 }
 
 
+// Closing is deferred until queued replies have been sent or the deadline expires.
+bool Client::isInvisible() const { return _invisible; }
+bool Client::isCapNegotiating() const { return _capNegotiating; }
+bool Client::isClosing() const { return _closing; }
+bool Client::isReadClosed() const { return _readClosed; }
+bool Client::queueExceeded() const { return _queueExceeded; }
+std::time_t Client::closingAt() const { return _closingAt; }
+void Client::setInvisible(bool invisible) { _invisible = invisible; }
+void Client::setCapNegotiating(bool active) { _capNegotiating = active; }
+void Client::setReadClosed() { _readClosed = true; }
+void Client::setClosing() {
+	if (!_closing) _closingAt = std::time(NULL);
+	_closing = true;
+}

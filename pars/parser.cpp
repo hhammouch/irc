@@ -1,4 +1,5 @@
 #include "../includes/parser.hpp"
+#include <cctype>
 
 Parser::Parser() {}
 
@@ -56,6 +57,9 @@ ParsedCmd Parser::parse(const std::string& input)
 	for (size_t i = 0; i < cmd.size(); i++)
 		cmd[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(cmd[i])));
 
+	if (cmd.empty() || cmd.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") != std::string::npos)
+		return ParsedCmd(prefix, cmd, params, false);
+
 	while (!msg.empty())
 	{
 		while (!msg.empty() && msg[0] == ' ')
@@ -83,6 +87,9 @@ ParsedCmd Parser::parse(const std::string& input)
 			msg.clear();
 		}
 	}
+
+	if (params.size() > 15)
+		return ParsedCmd(prefix, cmd, params, false);
 
 	// (removed user special case)
 	return ParsedCmd(prefix, cmd, params);

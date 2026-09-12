@@ -1,6 +1,10 @@
-test*
-*.out
-*.md
-*.txt
+/ircserv
 *.o
-mypart
+*.d
+*.out
+__pycache__/
+*.pyc
+/mypart/
+/ybenzidi/
+# Preserve the existing local scratch guide outside the submission docs.
+*.md

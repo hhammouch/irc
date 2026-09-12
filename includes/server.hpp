@@ -2,6 +2,10 @@
 #define SERVER_HPP
 
 # include <iostream>
+# include <set>
+# include <new>
+# include <stdexcept>
+# include "utils.hpp"
 # include "client.hpp"
 # include <cstdlib>
 # include <string>
@@ -19,7 +23,7 @@
 #include "../includes/channel.hpp"
 #include "../includes/parser.hpp"
 
-extern bool g_running;
+extern volatile sig_atomic_t g_running;
 
 class Server
 {
@@ -31,10 +35,11 @@ class Server
 		std::map<int, Client>			_clients;
 		std::map<std::string, Channel> _channels;
 		Parser							_parser;
+        std::time_t _acceptRetry;
     public:
         Server(int port, const std::string &password);
         ~Server();
-        void cleanup();
+        void cleanup(bool closeServer = true);
         void runServer();
         void socketSetup();
 		void acceptClient();
@@ -62,7 +67,18 @@ class Server
 		void cmdInvite(Client& client, const std::vector<std::string>& params);
 		void cmdTopic(Client& client, const std::vector<std::string>& params);
 		void cmdMode(Client& client, const std::vector<std::string>& params);
-
+		// Helpers added for validation, list targets and reference-client queries.
+		void closeAfterReply(Client &client, const std::string &reason);
+		void numeric(Client &client, const std::string &code, const std::string &body);
+		void tryRegister(Client &client);
+		void sendNames(Client &client, const Channel &channel);
+		void cmdCap(Client &client, const std::vector<std::string> &params);
+		void cmdUserMode(Client &client, const std::vector<std::string> &params);
+		void cmdNames(Client &client, const std::vector<std::string> &params);
+		void cmdList(Client &client, const std::vector<std::string> &params);
+		void cmdWho(Client &client, const std::vector<std::string> &params);
+		void cmdWhois(Client &client, const std::vector<std::string> &params);
+		void cmdMotd(Client &client);
 
 };
 

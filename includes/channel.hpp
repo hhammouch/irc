@@ -21,7 +21,7 @@ class Channel
 
         std::map<int, Client*> _operators;
 
-        std::vector<std::string> _inviteList;
+        std::vector<int> _inviteList; // invitations belong to a connection, not a nickname
 
     public:
         Channel(const std::string& name);
@@ -54,13 +54,15 @@ class Channel
 
         bool isOperator(int fd) const;
 
-        void addInvite(const std::string& nick);
+        void addInvite(int fd);
 
-        bool isInvited(const std::string& nick) const;
+        void removeInvite(int fd);
+
+        bool isInvited(int fd) const;
 
         void broadcast(const std::string& message, int excludeFd = -1) const;
 
-        std::string getModeString() const;
+        std::string getModeString(bool showKey = true) const;
 
         std::string getNickList() const;
 

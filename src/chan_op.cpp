@@ -3,6 +3,22 @@
 
 void Server::cmdKick(Client &client, const std::vector<std::string> &params)
 {
+
+	if (params.size() > 1 && params[1].find(',') != std::string::npos) {
+		std::vector<std::string> targets = splitComma(params[1]);
+		if (targets.size() > Limits::targets) {
+			numeric(client, "407", "* :Too many targets");
+			return;
+		}
+		std::set<std::string> handled;
+		for (size_t i = 0; i < targets.size(); ++i) {
+			if (!handled.insert(ircLower(targets[i])).second) continue;
+			std::vector<std::string> single = params;
+			single[1] = targets[i];
+			cmdKick(client, single);
+		}
+		return;
+	}
 	std::string name   = params.size() > 0 ? params[0] : "";
 	std::string target = params.size() > 1 ? params[1] : "";
 
@@ -11,13 +27,14 @@ void Server::cmdKick(Client &client, const std::vector<std::string> &params)
 			+ " KICK :Not enough parameters\r\n");
 		return;
 	}
-	std::map<std::string, Channel>::iterator it = _channels.find(name);
+	std::map<std::string, Channel>::iterator it = _channels.find(ircLower(name));
 	if (it == _channels.end()) {
 		sendReply(client.getFd(), ":ircserv 403 " + client.getNickname()
 			+ " " + name + " :No such channel\r\n");
 		return;
 	}
 	Channel &chan = it->second;
+	name = chan.getName();
 	if (!chan.hasMember(client.getFd())) {
 		sendReply(client.getFd(), ":ircserv 442 " + client.getNickname()
 			+ " " + name + " :You're not on that channel\r\n");
@@ -36,6 +53,7 @@ void Server::cmdKick(Client &client, const std::vector<std::string> &params)
 		return;
 	}
 
+	target = victim->getNickname();
 	std::string reason = params.size() > 2 ? params[2] : "";
 	if (reason.empty())
 		reason = client.getNickname();
@@ -60,13 +78,14 @@ void Server::cmdInvite(Client &client, const std::vector<std::string> &params)
 			+ " INVITE :Not enough parameters\r\n");
 		return;
 	}
-	std::map<std::string, Channel>::iterator it = _channels.find(name);
+	std::map<std::string, Channel>::iterator it = _channels.find(ircLower(name));
 	if (it == _channels.end()) {
 		sendReply(client.getFd(), ":ircserv 403 " + client.getNickname()
 			+ " " + name + " :No such channel\r\n");
 		return;
 	}
 	Channel &chan = it->second;
+	name = chan.getName();
 	if (!chan.hasMember(client.getFd())) {
 		sendReply(client.getFd(), ":ircserv 442 " + client.getNickname()
 			+ " " + name + " :You're not on that channel\r\n");
@@ -90,7 +109,8 @@ void Server::cmdInvite(Client &client, const std::vector<std::string> &params)
 		return;
 	}
 
-	chan.addInvite(target);
+	target = guest->getNickname();
+	chan.addInvite(guest->getFd());
 
 	sendReply(client.getFd(), ":ircserv 341 " + client.getNickname()
 		+ " " + target + " " + name + "\r\n");
